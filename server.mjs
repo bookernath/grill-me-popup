@@ -11,7 +11,7 @@
 import { askRound, ensureServer, closeSession } from "./ui-server.mjs";
 
 const NAME = "grill";
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const DEFAULT_TIMEOUT_S = Number(process.env.GRILL_TIMEOUT_SECONDS || 3600);
 
@@ -83,7 +83,7 @@ const TOOLS = [
       "Pass every question on the current frontier in a single call — one call per round, never one call per question. " +
       "Each question carries your recommended answer, so the user can accept it with one keystroke, pick an option, " +
       "write their own answer, or defer it to a later round. Returns their answers as text. " +
-      "Use this instead of printing the questions to the terminal whenever the user is running a grilling session. " +
+      "Use this instead of asking the questions in chat whenever the user is running a grilling session. " +
       "When the frontier is empty, call grill_close to end the session and dismiss the popup.",
     inputSchema: {
       type: "object",
@@ -109,7 +109,7 @@ const TOOLS = [
     description:
       "Terminal state. Call this once the frontier is empty (or the user stops the session): the popup shows a closing " +
       "line and the window is closed. Any round still open in the popup is cancelled. Call it before you write up the " +
-      "shared understanding in the terminal.",
+      "shared understanding in chat.",
     inputSchema: {
       type: "object",
       properties: {
@@ -136,7 +136,7 @@ async function handle(msg) {
         serverInfo: { name: NAME, version: VERSION },
         instructions:
           "Grilling UI. When running a grilling session (any 'grill me' request), send each round's whole frontier to " +
-          "grill_round instead of printing questions to the terminal; the call blocks until the user answers in the popup. " +
+          "grill_round instead of asking questions in chat; the call blocks until the user answers in the popup. " +
           "When the frontier is empty, call grill_close to dismiss the popup, then confirm the shared understanding.",
       });
     }
@@ -157,8 +157,8 @@ async function callTool(id, { name, arguments: args = {} }) {
   if (name === "grill_close") {
     const told = closeSession(args.message, { autoClose: !args.keepOpen });
     return reply(id, text(told
-      ? `Grilling session ended; the popup ${args.keepOpen ? "shows the closing line" : "is closing"}. Now confirm the shared understanding with the user in the terminal.`
-      : "Grilling session ended (no popup window was open). Now confirm the shared understanding with the user in the terminal."));
+      ? `Grilling session ended; the popup ${args.keepOpen ? "shows the closing line" : "is closing"}. Now confirm the shared understanding with the user in chat.`
+      : "Grilling session ended (no popup window was open). Now confirm the shared understanding with the user in chat."));
   }
   if (name !== "grill_round") return fail(id, -32602, `unknown tool: ${name}`);
 
@@ -214,10 +214,12 @@ function formatResult(res, payload) {
   const where = `round ${payload.round}`;
   if (res.outcome === "timeout")
     return `No answers: the grilling popup timed out waiting for ${where}. The user may be away. ` +
-      `Ask this round in the terminal instead, or call grill_round again if they come back.`;
+      `Ask this round in chat instead, or call grill_round again if they come back.`;
+  if (res.outcome === "unavailable")
+    return `No answers: no browser connected for ${where}. Ask this round in chat instead; do not assume agreement.`;
   if (res.outcome === "abandoned")
     return `No answers: the user closed the grilling popup without submitting ${where}. ` +
-      `Fall back to asking this round in the terminal (do not silently assume the recommendations).`;
+      `Fall back to asking this round in chat (do not silently assume the recommendations).`;
   if (res.outcome === "superseded")
     return `This round was replaced by a newer grill_round call; no answers were collected for ${where}.`;
 

@@ -6,7 +6,7 @@
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -124,11 +124,11 @@ function handler(req, res) {
   res.writeHead(404).end("not found");
 }
 
-function startGrace() {
+function startGrace({ initial = false } = {}) {
   if (!pending || pending.graceTimer) return;
   pending.graceTimer = setTimeout(() => {
     if (!pending || clients.size) return;
-    if (!pending.reopened && !NO_OPEN) {           // window closed by accident: one reopen
+    if (!initial && !pending.reopened && !NO_OPEN) {           // window closed by accident: one reopen
       pending.reopened = true;
       pending.graceTimer = null;
       log("no client; reopening window once");
@@ -138,8 +138,8 @@ function startGrace() {
     }
     const p = pending; pending = null;
     clearTimeout(p.timeoutTimer);
-    p.resolve({ outcome: "abandoned" });
-  }, GRACE_MS);
+    p.resolve({ outcome: initial ? "unavailable" : "abandoned" });
+  }, initial ? 2 * GRACE_MS : GRACE_MS);
 }
 
 export async function ensureServer() {
@@ -191,9 +191,9 @@ function openWindow() {
     return;
   }
   // linux & friends: try a chromium app window, else whatever xdg-open gives us
-  const chrome = custom || CHROME_LINUX.find((b) => {
-    try { return spawn("sh", ["-c", `command -v ${b}`], { stdio: "ignore" }) && true; } catch { return false; }
-  });
+  const chrome = custom || CHROME_LINUX.find((b) =>
+    spawnSync("sh", ["-c", `command -v ${b}`], { stdio: "ignore" }).status === 0
+  );
   if (chrome && chrome !== "xdg-open") spawnDetached(chrome, [`--app=${baseUrl}`, "--new-window"]);
   else spawnDetached("xdg-open", [baseUrl]);
 }
@@ -226,7 +226,7 @@ function closeWindow() {
 
 /**
  * Push one round to the popup and wait for the user.
- * Resolves { outcome: "submitted"|"abandoned"|"timeout"|"superseded", answers?, note? }
+ * Resolves { outcome: "submitted"|"unavailable"|"abandoned"|"timeout"|"superseded", answers?, note? }
  */
 export async function askRound(payload, { timeoutMs }) {
   await ensureServer();
@@ -248,7 +248,14 @@ export async function askRound(payload, { timeoutMs }) {
     pending.timeoutTimer.unref?.();
 
     if (clients.size) { broadcast("round", payload); focusWindow(); }
-    else openWindow();
+    else {
+      openWindow();
+      // A headless session or failed launcher shouldn't block the agent for an hour.
+      // The first SSE connection clears this timer; manual URL mode can take longer.
+      if (!NO_OPEN && process.env.GRILL_BROWSER !== "none") {
+        startGrace({ initial: true });
+      }
+    }
   });
 }
 
