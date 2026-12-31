@@ -1,7 +1,7 @@
 # grill-me-popup
 
 **Answer a whole round of "grill me" questions in a browser popup instead of the terminal.**
-A zero-dependency MCP server plus a Claude Code skill. Accept, choose, write, or defer each question — mostly without leaving the keyboard — and the answers land back in the conversation as if you had typed them.
+A zero-dependency MCP server and skill for **Codex (app and CLI)** and **Claude Code**. Accept, choose, write, or defer each question — mostly without leaving the keyboard — and the answers land back in the conversation as if you had typed them.
 
 <p align="center">
   <img src="docs/theme-latex-light.png" alt="A grilling round rendered as an academic paper: title, abstract, numbered questions with a recommendation and options" width="880">
@@ -22,10 +22,10 @@ The interview method wants **room to breathe**. The answering surface should sta
 
 ## The fix
 
-`grill_round` is an MCP tool that takes the whole round — questions, bodies, recommendations, options — and renders it as a document in a small browser window. It **blocks** until you submit, then returns your answers as the tool result. From Claude's point of view nothing changed: it asked, you answered.
+`grill_round` is an MCP tool that takes the whole round — questions, bodies, recommendations, options — and renders it as a document in a small browser window. It **blocks** until you submit, then returns your answers as the tool result. The browser talks to a local server; the agent receives a normal tool result. No MCP elicitation support is required.
 
 ```
-Claude ──── grill_round({ round, topic, context, questions[] }) ────▶  popup
+Agent  ──── grill_round({ round, topic, context, questions[] }) ────▶  popup
                                                                         │
                                               accept · choose · write · defer
                                                                         │
@@ -52,7 +52,48 @@ It looks like a paper by default, on purpose — Computer Modern, pure white (or
 
 Requires Node ≥ 20 and a browser (Chrome gives the nicest result — a chromeless app window). Nothing to `npm install`; the browser assets are vendored.
 
-### As a Claude Code plugin (skill + MCP server in one step)
+### Codex app and CLI
+
+Run these commands once on the computer where you use Codex:
+
+```bash
+codex plugin marketplace add bookernath/grill-me-popup
+codex plugin add grill-me-popup@bookernath
+```
+
+Start a new local thread in the app or CLI. Select **grill-popup** in the skill picker, or try this in the CLI:
+
+```text
+$grill-me-popup:grill-popup Grill me on the caching layer in this PR.
+```
+
+The plugin includes the skill and the `grill` server. Run `codex mcp get grill` to check that the working directory is the installed plugin and `tool_timeout_sec` is **3660**. This gives the popup its full hour, plus a minute to return the result. If you previously registered a standalone `grill` server, use only one installation.
+
+<details>
+<summary>Manual Codex setup (without a plugin marketplace)</summary>
+
+Clone the repo and link the skill:
+
+```bash
+git clone https://github.com/bookernath/grill-me-popup ~/grill-me-popup
+mkdir -p ~/.agents/skills
+ln -s ~/grill-me-popup/skills/grill-popup ~/.agents/skills/grill-popup
+```
+
+Add this to `~/.codex/config.toml`, replacing the example path with the **absolute** path to your checkout. If Node isn't on the app's PATH, use the full path from `command -v node` as `command`.
+
+```toml
+[mcp_servers.grill]
+command = "node"
+args = ["/absolute/path/to/grill-me-popup/server.mjs"]
+tool_timeout_sec = 3660
+```
+
+Restart Codex and invoke `$grill-popup`. For a chat-only interview without MCP, install just the skill.
+
+</details>
+
+### Claude Code plugin
 
 ```bash
 claude plugin marketplace add bookernath/grill-me-popup
@@ -61,7 +102,7 @@ claude plugin install grill-me-popup@bookernath
 
 Restart Claude Code. You now have the `grill` MCP server and the `/grill-me-popup:grill-popup` skill.
 
-### Manually
+### Claude Code manual setup
 
 ```bash
 git clone https://github.com/bookernath/grill-me-popup ~/grill-me-popup
@@ -73,13 +114,13 @@ mkdir -p ~/.claude/skills && ln -s ~/grill-me-popup/skills/grill-popup ~/.claude
 
 ## Use
 
-Say **"grill me on …"**, or invoke the skill directly:
+Say **"grill me on …"**, or invoke the skill directly (Claude Code example):
 
 ```
 /grill-popup the caching layer in this PR
 ```
 
-A window opens with round 1. Work down the page, press **⌘⏎** to send, and the window waits for round 2. When the frontier is empty Claude calls `grill_close`, the window shows ∎ and closes, and Claude writes the shared understanding out in the terminal for you to confirm.
+A window opens with round 1. Work down the page, press **⌘⏎** to send, and the window waits for round 2. When the frontier is empty, the agent calls `grill_close`, the window shows ∎ and closes, and the agent writes the shared understanding in chat for you to confirm.
 
 > **Already have `mattpocock/skills` installed?** Keep it. The server tells Claude to use the popup whenever a grilling session is running, so `/grill-me` and `/grill-with-docs` pick it up automatically. This repo's skill is for when you want a single install with the method included; it is a lightly edited copy of the upstream `grilling` skill (MIT) with the popup instructions added.
 
@@ -147,7 +188,7 @@ Returns plain text the model can act on directly — per question, one of:
 
 …followed by an instruction to recompute the frontier and either call `grill_round` again or, if the frontier is empty, call `grill_close`.
 
-Nothing here can hang a turn. Closing the window returns *"the user closed the popup — fall back to the terminal"*; so does the timeout. Neither is treated as agreement.
+If no browser connects within 24 seconds of automatic launch (for example, on a headless machine), the tool returns a **no answers** result. The skill asks the same questions in chat, just as it does if you close the popup twice or the round times out. Silence never counts as agreement. Manual URL mode (`GRILL_BROWSER=none`) skips the launch deadline.
 
 ### `grill_close`
 
@@ -177,7 +218,7 @@ The HTTP server binds `127.0.0.1` on an ephemeral port, is `unref`'d so it never
 
 ## Good to know
 
-- **Long rounds get backgrounded.** Claude Code moves any MCP call that runs past ~2 minutes into a background task and delivers the result as a notification when you submit. This is harmless — Claude keeps working (fact-finding, reading code) while you answer — but the answer arrives as a task notification rather than an inline tool result.
+- **Long rounds in Claude Code.** Claude Code moves any MCP call that runs past ~2 minutes into a background task and delivers the result as a notification when you submit. This is harmless — Claude keeps working (fact-finding, reading code) while you answer — but the answer arrives as a task notification rather than an inline tool result.
 - **One window per session.** Later rounds are pushed into the same window over SSE; you don't get a new popup per round.
 - **Chrome app windows.** On macOS with Chrome installed the popup opens as an `--app` window (no tabs, no URL bar) in your running Chrome profile. Anything else falls back to your default browser.
 - **Diagrams are lazy.** `mermaid.min.js` is 3.5 MB and only loads when a round actually contains a ` ```mermaid ` block; they render in monochrome to match the page.
@@ -185,7 +226,7 @@ The HTTP server binds `127.0.0.1` on an ephemeral port, is `unref`'d so it never
 ## Develop
 
 ```bash
-npm test          # 53 checks: real MCP handshake over stdio + real HTTP/SSE, no browser
+npm test          # Codex plugin launch, stdio MCP + real HTTP/SSE, no browser
 npm run preview   # open the popup with a sample round (GRILL_NO_OPEN=1 to just print the URL)
 npm run vendor    # re-fetch the pinned browser assets
 ```

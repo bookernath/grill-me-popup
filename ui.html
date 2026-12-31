@@ -478,7 +478,7 @@ textarea::placeholder{color:var(--ink-4);font-style:italic}
   <div class="card">
     <div class="orn" id="sentOrn">&#8258;</div>
     <h2 id="sentTitle">Answers sent.</h2>
-    <p id="sentMsg">Claude is recomputing the frontier.</p>
+    <p id="sentMsg">Preparing the next round.</p>
   </div>
 </div>
 
@@ -564,7 +564,7 @@ textarea::placeholder{color:var(--ink-4);font-style:italic}
   <div class="foot" data-banner="Confidential // Grilling // Eyes only">
     <div class="in">
       <div class="note">
-        <span class="cap" id="noteCap">Note to Claude</span>
+        <span class="cap" id="noteCap">Round note</span>
         <textarea id="note" rows="1" placeholder="anything that applies to the whole round (optional)"></textarea>
       </div>
       <div class="row">
@@ -597,7 +597,7 @@ const SKIN_ORDER = ["latex", "textbook", "dossier", "mono"];
 const SKINS = {
   latex: {
     brand: "Grilling", contents: "Contents", abstract: "Abstract", rec: "Recommendation.", optlbl: "",
-    noteCap: "Note to Claude", send: 'Send answers <kbd>&#8984;&#9166;</kbd>', acceptAll: "accept all remaining",
+    noteCap: "Round note", send: 'Send answers <kbd>&#8984;&#9166;</kbd>', acceptAll: "accept all remaining",
     accept: "accept recommendation", accepted: "&#10003; accepted", defer: "defer", deferred: "&#10003; deferred",
     st: { open: "open", accepted: "accepted", acceptedNote: "accepted, with note", chose: (k) => "chose " + k, choseNote: (k) => "chose " + k + ", with note", answered: "answered", deferred: "deferred" },
     remaining: (n) => n ? n + " open" : "all answered — send when ready",
@@ -605,7 +605,7 @@ const SKINS = {
     byline: (r, n, date) => `Round ${r.round ?? 1} &nbsp;·&nbsp; ${n} question${n === 1 ? "" : "s"} &nbsp;·&nbsp; <i>${esc(date)}</i>`,
     secnum: (r, i) => String(i + 1), fig: () => "",
     waitOrn: "&#8258;", waitTitle: "Awaiting the next round.", waitMsg: "Keep this window open — questions arrive here as the frontier moves.",
-    sentOrn: "&#8258;", sentTitle: "Answers sent.", sentMsg: "Claude is recomputing the frontier.",
+    sentOrn: "&#8258;", sentTitle: "Answers sent.", sentMsg: "Preparing the next round.",
     byeGlyph: "&#8718;", byeTitle: "Grilling complete.", closing: "closing this window…", closeHint: "you can close this window",
     answerCap: (hasOpts) => hasOpts ? "Your answer, or a note on your pick" : "Your answer",
     placeholder: (hasRec) => hasRec ? "agree, disagree, or add the nuance that is missing…" : "…",
@@ -613,7 +613,7 @@ const SKINS = {
   },
   textbook: {
     brand: "Grilling", contents: "Chapter contents", abstract: "Learning objectives", rec: "Key idea", optlbl: "Checkpoint",
-    noteCap: "Note to Claude", send: 'Send answers <kbd>&#8984;&#9166;</kbd>', acceptAll: "accept all remaining",
+    noteCap: "Round note", send: 'Send answers <kbd>&#8984;&#9166;</kbd>', acceptAll: "accept all remaining",
     accept: "accept key idea", accepted: "&#10003; accepted", defer: "defer", deferred: "&#10003; deferred",
     st: { open: "open", accepted: "accepted", acceptedNote: "accepted + note", chose: (k) => "chose " + k, choseNote: (k) => "chose " + k + " + note", answered: "answered", deferred: "deferred" },
     remaining: (n) => n ? n + " open" : "all answered — send when ready",
@@ -621,7 +621,7 @@ const SKINS = {
     byline: (r, n, date) => `${n} section${n === 1 ? "" : "s"} &nbsp;·&nbsp; ${esc(date)}`,
     secnum: (r, i) => `${r.round ?? 1}.${i + 1}`, fig: (r, i) => `Figure ${r.round ?? 1}.${i}`,
     waitOrn: "&#8226;", waitTitle: "Awaiting the next chapter.", waitMsg: "Keep this window open — the next set of sections arrives here.",
-    sentOrn: "&#10003;", sentTitle: "Answers sent.", sentMsg: "Claude is recomputing the frontier.",
+    sentOrn: "&#10003;", sentTitle: "Answers sent.", sentMsg: "Preparing the next round.",
     byeGlyph: "&#10003;", byeTitle: "End of chapter.", closing: "closing this window…", closeHint: "you can close this window",
     answerCap: (hasOpts) => hasOpts ? "Your answer, or a note on your pick" : "Your answer",
     placeholder: (hasRec) => hasRec ? "agree, disagree, or add the nuance that is missing…" : "…",
@@ -634,10 +634,10 @@ const SKINS = {
     st: { open: "pending", accepted: "concur", acceptedNote: "concur w/ remarks", chose: (k) => "selected " + k, choseNote: (k) => "selected " + k + " w/ remarks", answered: "comment", deferred: "tabled" },
     remaining: (n) => n ? n + " item" + (n === 1 ? "" : "s") + " pending" : "all items resolved",
     kicker: () => "", title: (r) => r.topic ? inline(r.topic) : "Grilling session",
-    byline: (r, n, date) => `MEMORANDUM FOR:  The Author\nFROM:            Claude\nDATE:            ${esc(date)}\nROUND:           ${r.round ?? 1}     ITEMS: ${n}`,
+    byline: (r, n, date) => `MEMORANDUM FOR:  The Author\nFROM:            The Interviewer\nDATE:            ${esc(date)}\nROUND:           ${r.round ?? 1}     ITEMS: ${n}`,
     secnum: (r, i) => String(i + 1), fig: (r, i) => `Exhibit ${i}`,
     waitOrn: "&#8226; &#8226; &#8226;", waitTitle: "Awaiting further instructions", waitMsg: "Keep this window open. Additional items will be transmitted.",
-    sentOrn: "&#8226; &#8226; &#8226;", sentTitle: "Transmitted", sentMsg: "Claude is recomputing the frontier.",
+    sentOrn: "&#8226; &#8226; &#8226;", sentTitle: "Transmitted", sentMsg: "Preparing the next round.",
     byeGlyph: "File closed", byeTitle: "End of document", closing: "closing this window…", closeHint: "you may close this window",
     answerCap: (hasOpts) => hasOpts ? "Remarks" : "Response",
     placeholder: (hasRec) => hasRec ? "concur, non-concur, or add remarks" : "response",
@@ -653,7 +653,7 @@ const SKINS = {
     byline: (r, n, date) => `grill --round ${r.round ?? 1} --questions ${n}`,
     secnum: (r, i) => String(i + 1), fig: () => "",
     waitOrn: "…", waitTitle: "waiting for the next round", waitMsg: "keep this window open — rounds are pushed here as the frontier moves",
-    sentOrn: "✓", sentTitle: "answers sent", sentMsg: "claude is recomputing the frontier",
+    sentOrn: "✓", sentTitle: "answers sent", sentMsg: "preparing the next round",
     byeGlyph: "", byeTitle: "grilling complete", closing: "closing this window…", closeHint: "you can close this window",
     answerCap: (hasOpts) => hasOpts ? "answer / note on your pick" : "answer",
     placeholder: (hasRec) => hasRec ? "agree, disagree, or add what's missing" : "…",
@@ -1110,7 +1110,7 @@ function connect() {
     round = null;
     $("#app").classList.add("hidden"); $("#sent").classList.add("hidden");
     $("#waiting").classList.remove("hidden");
-    $("#waitmsg").textContent = (JSON.parse(ev.data || "{}").reason) || "Round withdrawn by Claude.";
+    $("#waitmsg").textContent = (JSON.parse(ev.data || "{}").reason) || "Round withdrawn.";
     $("#waitmsg").dataset.custom = "1";
   });
   es.addEventListener("bye", (ev) => {
